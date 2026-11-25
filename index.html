@@ -243,6 +243,19 @@
   .btn-reset:hover { background: #F9FAFB; }
   .btn-reset.active { background: #2E7D32; border-color: #2E7D32; color: #fff; }
   .btn-reset.active:hover { background: #276C2A; }
+  .btn-confirm-save {
+    padding: 7px 14px;
+    border: 1px solid #2E7D32;
+    background: #2E7D32;
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .btn-confirm-save:hover:not(:disabled) { background: #276C2A; }
+  .btn-confirm-save:disabled { opacity: .7; cursor: default; }
+  .btn-confirm-save.saved { background: #15803D; border-color: #15803D; }
   .btn-capture {
     padding: 12px 24px;
     border: none;
@@ -962,6 +975,7 @@
             <button type="button" class="disp-toggle-btn" data-lugar="Interno">Interno</button>
             <button type="button" class="disp-toggle-btn" data-lugar="Externo">Externo</button>
           </div>
+          <button type="button" class="btn-confirm-save" id="btnConfirmarGuardado">✓ Confirmar guardado</button>
         </div>
       </div>
       <div class="mant-summary-row" id="mantSummaryRow"></div>
@@ -1612,6 +1626,10 @@
   // locally" apart from "a field I never touched" when folding the fresh
   // winning write back in — see mergeLocalRowEditsOntoFresh below.
   var lastKnownData = null;
+  // Timestamp of the last write the server actually confirmed (i.e. the
+  // success branch below, never a conflict). Used by the "Confirmar
+  // guardado" button to know when a save it triggered has truly landed.
+  var lastConfirmedSaveAt = 0;
 
   function mergeLocalRowEditsOntoFresh(freshData, myData, baselineData) {
     if (!myData || !Array.isArray(myData.rows) || !freshData || !Array.isArray(freshData.rows)) return freshData;
@@ -1697,6 +1715,7 @@
       if (rows && rows.length) {
         lastKnownUpdatedAt = rows[0].updated_at;
         lastKnownData = data;
+        lastConfirmedSaveAt = Date.now();
       }
     });
   }
@@ -2638,6 +2657,38 @@
       });
       renderMantenimientoTab(true);
     });
+  });
+
+  // --- "Confirmar guardado": everything here already auto-saves on every
+  // edit, but that's invisible, so this gives an explicit, visible proof
+  // that the current data really made it to the server — flushes any
+  // pending write immediately and waits for lastConfirmedSaveAt (set only
+  // on a real confirmed write, never a conflict) to move past the click. ---
+  document.getElementById("btnConfirmarGuardado").addEventListener("click", function () {
+    var btn = this;
+    var clickedAt = Date.now();
+    clearTimeout(writeTimer);
+    btn.disabled = true;
+    btn.classList.remove("saved");
+    btn.textContent = "Guardando…";
+    writeFullState();
+    var checkInterval = setInterval(function () {
+      if (lastConfirmedSaveAt >= clickedAt) {
+        clearInterval(checkInterval);
+        btn.disabled = false;
+        btn.classList.add("saved");
+        btn.textContent = "✓ Guardado";
+        setTimeout(function () {
+          btn.classList.remove("saved");
+          btn.textContent = "✓ Confirmar guardado";
+        }, 2500);
+      }
+    }, 150);
+    // safety net in case we're offline and it never confirms
+    setTimeout(function () {
+      clearInterval(checkInterval);
+      if (btn.disabled) { btn.disabled = false; btn.textContent = "✓ Confirmar guardado"; }
+    }, 8000);
   });
 
   // Writes one field back into the unit's real row in Estatus de Flota

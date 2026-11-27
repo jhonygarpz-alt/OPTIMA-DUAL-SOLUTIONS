@@ -37,8 +37,15 @@
 
   .section { background: #fff; border-radius: 14px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   .section-head {
-    background: var(--brand); color: #fff; padding: 11px 16px; font-weight: 700; font-size: 14.5px;
-    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, var(--brand) 55%, #15803D 140%);
+    color: #fff; padding: 12px 16px; font-weight: 700; font-size: 14.5px;
+    display: flex; align-items: center; gap: 8px; position: relative; overflow: hidden;
+  }
+  /* diagonal shine accent in the corner, like a light catching a glossy panel */
+  .section-head::after {
+    content: ""; position: absolute; top: -60%; right: -10%; width: 55%; height: 220%;
+    background: linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,0) 60%);
+    transform: rotate(20deg); pointer-events: none;
   }
   .section-body { padding: 14px 16px 16px; }
 
@@ -64,25 +71,52 @@
   textarea#descripcion:focus { outline: none; border-color: #38BDF8; box-shadow: 0 0 0 2px #BAE6FD; }
   .char-count { text-align: right; font-size: 12px; color: #9CA3AF; margin-top: 3px; }
 
-  .condicion-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .condicion-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   .condicion-opt {
-    flex: 1 1 140px; border: 2px solid #E5E7EB; border-radius: 12px; padding: 12px 8px; text-align: center;
-    cursor: pointer; font-size: 12.5px; font-weight: 700; color: #4B5563; position: relative;
+    flex: 1 1 140px; border: 2px solid #E5E7EB; border-radius: 14px; padding: 16px 8px; text-align: center;
+    cursor: pointer; font-size: 13px; font-weight: 700; color: #4B5563; position: relative;
+    background: #F9FAFB; transition: transform .15s, box-shadow .15s;
   }
-  .condicion-opt .icon { font-size: 22px; display: block; margin-bottom: 4px; }
+  .condicion-opt .icon { font-size: 30px; display: block; margin-bottom: 8px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.12)); }
   .condicion-opt input { position: absolute; opacity: 0; }
-  .condicion-opt.sel-operativa.active { border-color: #D97706; background: #FFFBEB; color: #B45309; }
-  .condicion-opt.sel-fuera.active { border-color: #DC2626; background: #FEF2F2; color: #B91C1C; }
-  .condicion-opt.sel-asistencia.active { border-color: #991B1B; background: #FEF2F2; color: #7F1D1D; }
+  /* every condición uses the same "selected" language — a dark green
+     glow and a checkmark badge — so the operator reads at a glance which
+     one is picked, regardless of which option it is */
+  .condicion-opt.active {
+    border-color: #39E673; color: #fff; transform: translateY(-1px);
+    background: linear-gradient(145deg, #0B4D33, #15803D 55%, #16A34A 130%);
+    box-shadow: 0 0 0 1px rgba(57,230,115,.5), 0 0 18px rgba(57,230,115,.55), 0 6px 14px rgba(0,0,0,.18);
+  }
+  .condicion-opt.active::after {
+    content: "✓"; position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%;
+    background: #22C55E; color: #fff; font-size: 14px; font-weight: 900; line-height: 24px;
+    box-shadow: 0 0 0 3px #fff, 0 2px 6px rgba(0,0,0,.25);
+  }
 
   .evidencia-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .evidencia-box {
-    border: 2px dashed #CBD5E1; border-radius: 12px; padding: 18px 8px; text-align: center; cursor: pointer;
-    color: var(--brand); font-size: 13px; font-weight: 700; position: relative;
+    border-radius: 14px; padding: 18px 10px 16px; text-align: center; cursor: pointer;
+    color: #fff; font-size: 13.5px; font-weight: 700; position: relative;
+    background: linear-gradient(150deg, #06324D, #0A5C4A 65%, #0F7A5C 130%);
+    box-shadow: 0 6px 14px rgba(0,0,0,.18);
   }
-  .evidencia-box .icon { font-size: 26px; display: block; margin-bottom: 6px; }
-  .evidencia-box small { display: block; font-weight: 500; color: #6B7280; font-size: 11px; margin-top: 3px; }
+  /* viewfinder-style corner brackets framing the icon */
+  .evidencia-box .icon-frame { position: relative; display: inline-block; padding: 10px 14px; margin-bottom: 8px; }
+  .evidencia-box .icon-frame::before, .evidencia-box .icon-frame::after,
+  .evidencia-box .icon-frame > .corner-tl, .evidencia-box .icon-frame > .corner-br { content: ""; position: absolute; width: 14px; height: 14px; border-color: #39E673; }
+  .evidencia-box .icon-frame::before { top: 0; left: 0; border-top: 2px solid #39E673; border-left: 2px solid #39E673; border-radius: 4px 0 0 0; }
+  .evidencia-box .icon-frame::after { bottom: 0; right: 0; border-bottom: 2px solid #39E673; border-right: 2px solid #39E673; border-radius: 0 0 4px 0; }
+  .evidencia-box .icon-frame > .corner-tl { top: 0; right: 0; border-top: 2px solid #39E673; border-right: 2px solid #39E673; border-radius: 0 4px 0 0; }
+  .evidencia-box .icon-frame > .corner-br { bottom: 0; left: 0; border-bottom: 2px solid #39E673; border-left: 2px solid #39E673; border-radius: 0 0 0 4px; }
+  .evidencia-box .icon { font-size: 28px; display: block; }
+  .evidencia-box small { display: block; font-weight: 500; color: #CBD5E1; font-size: 11px; margin-top: 4px; }
   .evidencia-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .evidencia-box .pill-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px;
+    border: 1.5px solid rgba(57,230,115,.7); border-radius: 999px; padding: 8px 10px;
+    font-size: 12px; font-weight: 700; color: #fff; background: rgba(57,230,115,.12);
+  }
+  .evidencia-box .pill-btn .chev { font-size: 14px; }
   .evidencia-list { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12.5px; }
   .evidencia-list li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 0; color: #374151; }
   .evidencia-list button { border: none; background: none; color: #DC2626; font-size: 16px; cursor: pointer; padding: 0 4px; }
@@ -92,10 +126,13 @@
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px;
   }
   .btn-enviar, .btn-borrador {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; border: none;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 14px; border-radius: 999px; font-size: 15.5px; font-weight: 700; cursor: pointer; border: none;
   }
-  .btn-enviar { background: linear-gradient(135deg, #43A047, var(--green)); color: #fff; box-shadow: 0 6px 16px rgba(46,125,50,.35); }
+  .btn-enviar {
+    background: linear-gradient(135deg, #4ADE80, #16A34A 55%, #15803D);
+    color: #fff; box-shadow: 0 6px 18px rgba(21,128,61,.45), inset 0 1px 0 rgba(255,255,255,.3);
+  }
   .btn-enviar:disabled { opacity: .6; }
   .btn-borrador { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
 
@@ -191,13 +228,17 @@
     <div class="section-body">
       <div class="evidencia-grid">
         <label class="evidencia-box">
-          <span class="icon">📷</span>Fotografías de la falla
+          <span class="icon-frame"><span class="corner-tl"></span><span class="corner-br"></span><span class="icon">📷</span></span>
+          <div>Fotografías de la falla</div>
           <small>Toma una foto o súbela desde tu galería</small>
+          <span class="pill-btn">📷 Subir fotografías <span class="chev">›</span></span>
           <input type="file" id="fotosInput" accept="image/*" capture="environment" multiple>
         </label>
         <label class="evidencia-box">
-          <span class="icon">🎥</span>Videos de la falla
+          <span class="icon-frame"><span class="corner-tl"></span><span class="corner-br"></span><span class="icon">🎥</span></span>
+          <div>Videos de la falla</div>
           <small>Graba un video o súbelo desde tu galería</small>
+          <span class="pill-btn">🎬 Subir videos <span class="chev">›</span></span>
           <input type="file" id="videosInput" accept="video/*" capture="environment" multiple>
         </label>
       </div>

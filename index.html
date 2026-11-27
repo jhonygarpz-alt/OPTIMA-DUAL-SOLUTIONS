@@ -451,6 +451,33 @@
   }
   .mant-pill-orange { background: #FFEDD5; color: #C2410C; }
   .mant-pill-green { background: #DCFCE7; color: #15803D; }
+
+  /* --- Reporte de fallas cards: same .mant-card base, with a vivid
+     accent border/glow to set them apart from the Mantenimiento tab's
+     own cards, and larger, higher-contrast type for quick scanning. --- */
+  .falla-card {
+    border: 2px solid #00C2FF;
+    box-shadow: 0 0 0 1px rgba(0,194,255,.2), 0 0 16px rgba(0,194,255,.35);
+    padding: 20px 22px;
+  }
+  .falla-unidad { font-size: 19px; letter-spacing: .01em; }
+  .falla-sub { font-size: 14.5px; color: #4B5563; }
+  .falla-pill { font-size: 13px; font-weight: 800; padding: 5px 14px; }
+  .falla-desc { font-size: 15.5px; line-height: 1.55; color: #1F2937; font-weight: 500; }
+  .falla-evidencia-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .falla-evidencia-thumb {
+    width: 72px; height: 72px; border-radius: 10px; display: block; text-decoration: none;
+    border: 2px solid #00C2FF; box-shadow: 0 0 8px rgba(0,194,255,.45); overflow: hidden;
+  }
+  .falla-evidencia-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .falla-evidencia-video {
+    display: flex; align-items: center; justify-content: center; background: #F3F4F6; font-size: 26px;
+  }
+  .falla-footer { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  :root[data-theme="dark"] .falla-card { background: #1A2332; box-shadow: 0 0 0 1px rgba(0,194,255,.3), 0 0 18px rgba(0,194,255,.3); }
+  :root[data-theme="dark"] .falla-sub { color: #94A3B8; }
+  :root[data-theme="dark"] .falla-desc { color: #E2E8F0; }
+
   .mant-sub { font-size: 13px; color: #6B7280; }
   .mant-sub input[type="date"] {
     border: none; background: transparent; font: inherit; color: inherit; padding: 0; cursor: pointer;
@@ -6557,16 +6584,16 @@
 
     rows.forEach(function (r) {
       var card = document.createElement("div");
-      card.className = "mant-card";
+      card.className = "mant-card falla-card";
 
       var header = document.createElement("div");
       header.className = "mant-header";
       var left = document.createElement("div");
       var title = document.createElement("div");
-      title.className = "mant-unidad";
+      title.className = "mant-unidad falla-unidad";
       title.textContent = (r.economico || r.placas || "—") + " · " + (r.placas || "");
       var sub = document.createElement("div");
-      sub.className = "mant-sub";
+      sub.className = "mant-sub falla-sub";
       sub.textContent = [r.folio, r.sucursal, r.tipo_unidad].filter(Boolean).join(" · ");
       left.appendChild(title);
       left.appendChild(sub);
@@ -6574,7 +6601,7 @@
 
       var condStyle = FALLA_CONDICION_STYLE[r.condicion] || FALLA_CONDICION_STYLE["Operativa con falla"];
       var pill = document.createElement("span");
-      pill.className = "mant-pill";
+      pill.className = "mant-pill falla-pill";
       pill.style.background = condStyle.bg;
       pill.style.color = condStyle.color;
       pill.textContent = condStyle.icon + " " + r.condicion;
@@ -6582,7 +6609,7 @@
       card.appendChild(header);
 
       var meta = document.createElement("div");
-      meta.className = "mant-sub";
+      meta.className = "mant-sub falla-sub";
       var when = r.created_at ? new Date(r.created_at) : null;
       var metaBits = [];
       if (r.operador) metaBits.push("Operador: " + r.operador);
@@ -6593,26 +6620,26 @@
       card.appendChild(meta);
 
       var desc = document.createElement("div");
-      desc.style.cssText = "font-size:14px;color:#374151;";
+      desc.className = "falla-desc";
       desc.textContent = r.descripcion || "";
       card.appendChild(desc);
 
       if ((r.fotos && r.fotos.length) || (r.videos && r.videos.length)) {
         var evWrap = document.createElement("div");
-        evWrap.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+        evWrap.className = "falla-evidencia-row";
         (r.fotos || []).forEach(function (url) {
           var a = document.createElement("a");
+          a.className = "falla-evidencia-thumb";
           a.href = url; a.target = "_blank"; a.rel = "noopener";
           var img = document.createElement("img");
           img.src = url;
-          img.style.cssText = "width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #E5E7EB;";
           a.appendChild(img);
           evWrap.appendChild(a);
         });
         (r.videos || []).forEach(function (url) {
           var a = document.createElement("a");
+          a.className = "falla-evidencia-thumb falla-evidencia-video";
           a.href = url; a.target = "_blank"; a.rel = "noopener";
-          a.style.cssText = "width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid #E5E7EB;background:#F3F4F6;font-size:22px;text-decoration:none;";
           a.textContent = "🎥";
           evWrap.appendChild(a);
         });
@@ -6620,7 +6647,60 @@
       }
 
       var footer = document.createElement("div");
-      footer.style.cssText = "display:flex;justify-content:flex-end;";
+      footer.className = "falla-footer";
+
+      var mantBtn = document.createElement("button");
+      mantBtn.type = "button";
+      mantBtn.className = "btn-capture btn-small";
+      mantBtn.textContent = "🔧 Pasar a mantenimiento";
+      mantBtn.addEventListener("click", function () {
+        var tr = findFlotaRowByPlacas(r.placas);
+        if (!tr) {
+          window.alert('No se encontró ninguna unidad con placas "' + r.placas + '" en Estatus de Flota. Verifica que esté registrada ahí primero.');
+          return;
+        }
+        var sel = tr.querySelector('select[data-field="status"]');
+        if (!sel) return;
+        if (sel.value === "Mantenimiento") {
+          window.alert("Esta unidad ya está en mantenimiento.");
+          return;
+        }
+        mantBtn.disabled = true;
+        var prevStatus = sel.value;
+        sel.value = "Mantenimiento";
+        applySelectColors(sel);
+        updateAvailabilityFromStatus(tr, sel.value);
+        handleMantenimientoTransition(tr, "status", prevStatus, sel.value);
+        sel.dataset.prevStatus = sel.value;
+
+        // carry the falla description into the unit's own observaciones so
+        // the context isn't lost once it's sitting in the Mantenimiento tab
+        var obsField = tr.querySelector('textarea[data-field="observaciones"]');
+        if (obsField && r.descripcion) {
+          var tag = "Falla reportada" + (r.folio ? " (" + r.folio + ")" : "") + ": " + r.descripcion;
+          obsField.value = obsField.value ? obsField.value + " | " + tag : tag;
+        }
+
+        scheduleWrite();
+        if (!panelMantenimiento.hidden) renderMantenimientoTab();
+        if (!panelDisponibilidad.hidden) renderDisponibilidadTab();
+
+        fetch(FALLAS_URL + "?id=eq." + r.id, {
+          method: "PATCH",
+          headers: Object.assign({ "Content-Type": "application/json", "Prefer": "return=minimal" }, SUPABASE_HEADERS),
+          body: JSON.stringify({ estatus: "Atendido" })
+        }).then(function (res) {
+          if (!res.ok) throw new Error("PATCH fallas " + res.status);
+          r.estatus = "Atendido";
+          renderFallasTab();
+        }).catch(function (err) {
+          console.error(err);
+          mantBtn.disabled = false;
+          mantBtn.textContent = "✓ Pasada (no se pudo marcar el reporte)";
+        });
+      });
+      footer.appendChild(mantBtn);
+
       var toggleBtn = document.createElement("button");
       toggleBtn.type = "button";
       toggleBtn.className = "btn-reset btn-small" + ((r.estatus === "Atendido") ? " active" : "");
@@ -6647,6 +6727,17 @@
 
       list.appendChild(card);
     });
+  }
+
+  function findFlotaRowByPlacas(placas) {
+    if (!placas) return null;
+    var target = placas.trim().toUpperCase();
+    var trs = tbody.querySelectorAll('tr[data-row-id]');
+    for (var i = 0; i < trs.length; i++) {
+      var inp = trs[i].querySelector('input[data-field="placasTractor"]');
+      if (inp && inp.value.trim().toUpperCase() === target) return trs[i];
+    }
+    return null;
   }
 
   // --- Filtrar reportes por sucursal: same multi-select pattern as the

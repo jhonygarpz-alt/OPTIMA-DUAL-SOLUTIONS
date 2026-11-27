@@ -865,6 +865,7 @@
       <button class="tab-btn" id="tabTipoUnidad" type="button">Tracto / Remolques</button>
       <button class="tab-btn" id="tabMantenimiento" type="button">Mantenimiento</button>
       <button class="tab-btn" id="tabDisponibilidad" type="button">Disponibilidad</button>
+      <button class="tab-btn" id="tabFallas" type="button">Reporte de fallas</button>
     </div>
 
     <div id="panelEstatus">
@@ -1025,6 +1026,33 @@
         <div class="disp-tipo-grid" id="dispTipoGrid"></div>
       </div>
       <div class="disp-footer" id="dispFooter"></div>
+    </div>
+
+    <div id="panelFallas" hidden>
+      <div class="clientes-toolbar">
+        <span class="clientes-count" id="fallasCount">0 reportes</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-reset btn-small" id="btnFiltroFallasSucursal" type="button">Filtrar por sucursal (todas)</button>
+          <div class="disp-toggle" id="fallasEstatusToggle">
+            <button type="button" class="disp-toggle-btn active" data-estatus="">Todos</button>
+            <button type="button" class="disp-toggle-btn" data-estatus="Nuevo">Nuevos</button>
+            <button type="button" class="disp-toggle-btn" data-estatus="Atendido">Atendidos</button>
+          </div>
+        </div>
+      </div>
+      <div class="mant-summary-row" id="fallasSummaryRow"></div>
+      <div class="mantenimiento-list" id="fallasBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modalFiltroFallasSucursal" hidden>
+    <div class="modal-card">
+      <h3>Filtrar por sucursal</h3>
+      <p class="preview-hint">Elige una o varias sucursales para mostrar solo esos reportes, o "Todas" para quitar el filtro.</p>
+      <div class="status-list" id="filtroFallasSucursalOptionsList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-reset" id="cancelFiltroFallasSucursal">Cerrar</button>
+      </div>
     </div>
   </div>
 
@@ -3545,6 +3573,7 @@
   var panelTipoUnidad = document.getElementById("panelTipoUnidad");
   var panelMantenimiento = document.getElementById("panelMantenimiento");
   var panelDisponibilidad = document.getElementById("panelDisponibilidad");
+  var panelFallas = document.getElementById("panelFallas");
 
   function createRowElement(rowData) {
     var tr = document.createElement("tr");
@@ -6100,9 +6129,10 @@
   var tabTipoUnidad = document.getElementById("tabTipoUnidad");
   var tabMantenimiento = document.getElementById("tabMantenimiento");
   var tabDisponibilidad = document.getElementById("tabDisponibilidad");
+  var tabFallas = document.getElementById("tabFallas");
   function activateTab(tabBtn, panel) {
-    [tabEstatus, tabClientes, tabSucursales, tabTipoUnidad, tabMantenimiento, tabDisponibilidad].forEach(function (b) { b.classList.toggle("active", b === tabBtn); });
-    [panelEstatus, panelClientes, panelSucursales, panelTipoUnidad, panelMantenimiento, panelDisponibilidad].forEach(function (p) { p.hidden = p !== panel; });
+    [tabEstatus, tabClientes, tabSucursales, tabTipoUnidad, tabMantenimiento, tabDisponibilidad, tabFallas].forEach(function (b) { b.classList.toggle("active", b === tabBtn); });
+    [panelEstatus, panelClientes, panelSucursales, panelTipoUnidad, panelMantenimiento, panelDisponibilidad, panelFallas].forEach(function (p) { p.hidden = p !== panel; });
   }
   tabEstatus.addEventListener("click", function () { activateTab(tabEstatus, panelEstatus); });
   tabClientes.addEventListener("click", function () {
@@ -6124,6 +6154,10 @@
   tabDisponibilidad.addEventListener("click", function () {
     activateTab(tabDisponibilidad, panelDisponibilidad);
     renderDisponibilidadTab();
+  });
+  tabFallas.addEventListener("click", function () {
+    activateTab(tabFallas, panelFallas);
+    renderFallasTab();
   });
 
   // --- add-client modal ---
@@ -6461,6 +6495,234 @@
       label.textContent = "Capturar y compartir";
     });
   });
+
+  // ======================================================================
+  // --- Reporte de fallas: a separate table (fallas_reportes), not part
+  // of the single flota_estatus row — operators submit reports from the
+  // "Reporte de fallas" PWA (reporte-fallas/), and this tab shows them
+  // here via its own short poll loop, independent of the main sync. ---
+  // ======================================================================
+  var FALLAS_URL = SUPABASE_URL + "/rest/v1/fallas_reportes";
+  var fallasReportes = [];
+  var activeFallasSucursalFilter = [];
+  var activeFallasEstatusFilter = "";
+
+  var FALLA_CONDICION_STYLE = {
+    "Operativa con falla": { bg: "#FFFBEB", color: "#B45309", icon: "🚚" },
+    "Fuera de operación": { bg: "#FEF2F2", color: "#B91C1C", icon: "🚫" },
+    "Requiere asistencia vial": { bg: "#FEF2F2", color: "#7F1D1D", icon: "🛻" }
+  };
+
+  function pollFallasOnce() {
+    fetch(FALLAS_URL + "?select=*&order=created_at.desc&limit=200", { headers: SUPABASE_HEADERS, cache: "no-store" })
+      .then(function (res) { if (!res.ok) throw new Error("GET fallas " + res.status); return res.json(); })
+      .then(function (rows) {
+        fallasReportes = rows || [];
+        if (!panelFallas.hidden) renderFallasTab();
+      })
+      .catch(function (err) { console.error("fallas_reportes GET error:", err); });
+  }
+
+  function fallaSucursalGroup(r) { return sucursalGroupOf(r.sucursal || ""); }
+
+  function renderFallasTab() {
+    var list = document.getElementById("fallasBody");
+    var countEl = document.getElementById("fallasCount");
+    var summaryRow = document.getElementById("fallasSummaryRow");
+
+    var rows = fallasReportes.slice();
+    if (activeFallasEstatusFilter) rows = rows.filter(function (r) { return (r.estatus || "Nuevo") === activeFallasEstatusFilter; });
+    if (activeFallasSucursalFilter.length) rows = rows.filter(function (r) { return activeFallasSucursalFilter.indexOf(fallaSucursalGroup(r)) !== -1; });
+
+    countEl.textContent = rows.length + (rows.length === 1 ? " reporte" : " reportes");
+
+    var bySucursal = {};
+    rows.forEach(function (r) { var g = fallaSucursalGroup(r) || "OTRAS"; bySucursal[g] = (bySucursal[g] || 0) + 1; });
+    summaryRow.innerHTML = "";
+    Object.keys(bySucursal).sort().forEach(function (g) {
+      var chip = document.createElement("span");
+      chip.className = "mant-summary-chip";
+      chip.innerHTML = '<i class="dot" style="background:#064367"></i> ' + g + ": " + bySucursal[g];
+      summaryRow.appendChild(chip);
+    });
+
+    list.innerHTML = "";
+    if (!rows.length) {
+      var empty = document.createElement("p");
+      empty.style.cssText = "text-align:center;color:#6B7280;padding:30px 10px;";
+      empty.textContent = "No hay reportes de fallas en este momento.";
+      list.appendChild(empty);
+      return;
+    }
+
+    rows.forEach(function (r) {
+      var card = document.createElement("div");
+      card.className = "mant-card";
+
+      var header = document.createElement("div");
+      header.className = "mant-header";
+      var left = document.createElement("div");
+      var title = document.createElement("div");
+      title.className = "mant-unidad";
+      title.textContent = (r.economico || r.placas || "—") + " · " + (r.placas || "");
+      var sub = document.createElement("div");
+      sub.className = "mant-sub";
+      sub.textContent = [r.folio, r.sucursal, r.tipo_unidad].filter(Boolean).join(" · ");
+      left.appendChild(title);
+      left.appendChild(sub);
+      header.appendChild(left);
+
+      var condStyle = FALLA_CONDICION_STYLE[r.condicion] || FALLA_CONDICION_STYLE["Operativa con falla"];
+      var pill = document.createElement("span");
+      pill.className = "mant-pill";
+      pill.style.background = condStyle.bg;
+      pill.style.color = condStyle.color;
+      pill.textContent = condStyle.icon + " " + r.condicion;
+      header.appendChild(pill);
+      card.appendChild(header);
+
+      var meta = document.createElement("div");
+      meta.className = "mant-sub";
+      var when = r.created_at ? new Date(r.created_at) : null;
+      var metaBits = [];
+      if (r.operador) metaBits.push("Operador: " + r.operador);
+      if (when) metaBits.push(formatDateLong(when) + " " + formatTime(when));
+      if (r.kilometraje) metaBits.push("Km: " + r.kilometraje);
+      if (r.lat && r.lng) metaBits.push('<a href="https://maps.google.com/?q=' + r.lat + ',' + r.lng + '" target="_blank" rel="noopener">Ver ubicación</a>');
+      meta.innerHTML = metaBits.join(" · ");
+      card.appendChild(meta);
+
+      var desc = document.createElement("div");
+      desc.style.cssText = "font-size:14px;color:#374151;";
+      desc.textContent = r.descripcion || "";
+      card.appendChild(desc);
+
+      if ((r.fotos && r.fotos.length) || (r.videos && r.videos.length)) {
+        var evWrap = document.createElement("div");
+        evWrap.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+        (r.fotos || []).forEach(function (url) {
+          var a = document.createElement("a");
+          a.href = url; a.target = "_blank"; a.rel = "noopener";
+          var img = document.createElement("img");
+          img.src = url;
+          img.style.cssText = "width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #E5E7EB;";
+          a.appendChild(img);
+          evWrap.appendChild(a);
+        });
+        (r.videos || []).forEach(function (url) {
+          var a = document.createElement("a");
+          a.href = url; a.target = "_blank"; a.rel = "noopener";
+          a.style.cssText = "width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid #E5E7EB;background:#F3F4F6;font-size:22px;text-decoration:none;";
+          a.textContent = "🎥";
+          evWrap.appendChild(a);
+        });
+        card.appendChild(evWrap);
+      }
+
+      var footer = document.createElement("div");
+      footer.style.cssText = "display:flex;justify-content:flex-end;";
+      var toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "btn-reset btn-small" + ((r.estatus === "Atendido") ? " active" : "");
+      toggleBtn.textContent = r.estatus === "Atendido" ? "✓ Atendido" : "Marcar como atendido";
+      toggleBtn.addEventListener("click", function () {
+        var nextEstatus = r.estatus === "Atendido" ? "Nuevo" : "Atendido";
+        toggleBtn.disabled = true;
+        fetch(FALLAS_URL + "?id=eq." + r.id, {
+          method: "PATCH",
+          headers: Object.assign({ "Content-Type": "application/json", "Prefer": "return=minimal" }, SUPABASE_HEADERS),
+          body: JSON.stringify({ estatus: nextEstatus })
+        }).then(function (res) {
+          if (!res.ok) throw new Error("PATCH fallas " + res.status);
+          r.estatus = nextEstatus;
+          renderFallasTab();
+        }).catch(function (err) {
+          console.error(err);
+          toggleBtn.disabled = false;
+          window.alert("No se pudo actualizar el estatus. Intenta de nuevo.");
+        });
+      });
+      footer.appendChild(toggleBtn);
+      card.appendChild(footer);
+
+      list.appendChild(card);
+    });
+  }
+
+  // --- Filtrar reportes por sucursal: same multi-select pattern as the
+  // Mantenimiento sucursal filter. ---
+  var btnFiltroFallasSucursal = document.getElementById("btnFiltroFallasSucursal");
+  var modalFiltroFallasSucursal = document.getElementById("modalFiltroFallasSucursal");
+  function updateFiltroFallasSucursalButtonLabel() {
+    if (!activeFallasSucursalFilter.length) {
+      btnFiltroFallasSucursal.textContent = "Filtrar por sucursal (todas)";
+    } else if (activeFallasSucursalFilter.length === 1) {
+      btnFiltroFallasSucursal.textContent = "Filtrando: " + activeFallasSucursalFilter[0];
+    } else {
+      btnFiltroFallasSucursal.textContent = "Filtrando: " + activeFallasSucursalFilter.length + " sucursales";
+    }
+  }
+  function openFiltroFallasSucursalPicker() {
+    var list = document.getElementById("filtroFallasSucursalOptionsList");
+    function redraw() {
+      list.innerHTML = "";
+      function addOption(label, value) {
+        var row = document.createElement("div");
+        row.className = "status-pill-row";
+        var span = document.createElement("span");
+        span.textContent = label;
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-reset btn-small";
+        if (value === null) {
+          var allActive = activeFallasSucursalFilter.length === 0;
+          btn.textContent = allActive ? "Activo" : "Elegir";
+          btn.disabled = allActive;
+          btn.addEventListener("click", function () {
+            activeFallasSucursalFilter = [];
+            updateFiltroFallasSucursalButtonLabel();
+            renderFallasTab();
+            redraw();
+          });
+        } else {
+          var isSelected = activeFallasSucursalFilter.indexOf(value) !== -1;
+          btn.textContent = isSelected ? "Quitar" : "Elegir";
+          btn.addEventListener("click", function () {
+            activeFallasSucursalFilter = isSelected
+              ? activeFallasSucursalFilter.filter(function (g) { return g !== value; })
+              : activeFallasSucursalFilter.concat([value]);
+            updateFiltroFallasSucursalButtonLabel();
+            renderFallasTab();
+            redraw();
+          });
+        }
+        row.appendChild(span);
+        row.appendChild(btn);
+        list.appendChild(row);
+      }
+      addOption("Todas las sucursales", null);
+      SUCURSAL_GROUPS.forEach(function (g) { addOption(g, g); });
+    }
+    redraw();
+    modalFiltroFallasSucursal.hidden = false;
+  }
+  btnFiltroFallasSucursal.addEventListener("click", openFiltroFallasSucursalPicker);
+  document.getElementById("cancelFiltroFallasSucursal").addEventListener("click", function () {
+    modalFiltroFallasSucursal.hidden = true;
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("#fallasEstatusToggle .disp-toggle-btn"), function (btn) {
+    btn.addEventListener("click", function () {
+      activeFallasEstatusFilter = btn.dataset.estatus;
+      Array.prototype.forEach.call(document.querySelectorAll("#fallasEstatusToggle .disp-toggle-btn"), function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      renderFallasTab();
+    });
+  });
+
+  pollFallasOnce();
+  setInterval(pollFallasOnce, 5000);
 
   initFirebaseSync();
 })();

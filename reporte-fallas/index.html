@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Reporte de fallas · Optima Dual Solutions</title>
+<meta name="description" content="App de operadores para reportar fallas de las unidades.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#064367">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reporte Fallas">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --brand: #064367;
+    --brand-light: #0D5C8C;
+    --green: #2E7D32;
+    --green-dark: #276C2A;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #EEF3F7; color: #1F2937; }
+  .header {
+    background: linear-gradient(135deg, var(--brand), var(--brand-light));
+    color: #fff; padding: 18px 16px 22px;
+  }
+  .header-top { display: flex; align-items: center; gap: 10px; }
+  .header-top img { width: 40px; height: 40px; border-radius: 8px; background: #fff; }
+  .header-top .titles { line-height: 1.25; }
+  .header-top .titles strong { display: block; font-size: 17px; }
+  .header-top .titles span { display: block; font-size: 11px; opacity: .85; }
+  .header-sub { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 19px; font-weight: 700; }
+  .header-sub small { display: block; font-size: 11px; font-weight: 600; opacity: .8; letter-spacing: .03em; }
+
+  .wrap { max-width: 640px; margin: 0 auto; padding: 14px 14px 110px; }
+
+  .section { background: #fff; border-radius: 14px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .section-head {
+    background: var(--brand); color: #fff; padding: 11px 16px; font-weight: 700; font-size: 14.5px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-body { padding: 14px 16px 16px; }
+
+  /* stacked label-above-input, not side-by-side — this app is phone-only
+     by design, and a fixed-width label column truncates longer values
+     (e.g. the live date/time) on a narrow screen */
+  .field { display: flex; flex-direction: column; gap: 5px; padding: 9px 0; border-bottom: 1px solid #F1F5F9; }
+  .field:last-child { border-bottom: none; }
+  .field label { font-size: 12.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: .02em; }
+  .field label .req { color: #DC2626; }
+  .field input, .field select {
+    width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #D1D5DB;
+    font: inherit; font-size: 15px; color: #1F2937; background: #fff;
+  }
+  .field input.auto { background: #F3F4F6; color: #6B7280; font-style: italic; }
+  .field input:focus, .field select:focus { outline: none; border-color: #38BDF8; box-shadow: 0 0 0 2px #BAE6FD; }
+
+  .falla-label { font-size: 13.5px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+  textarea#descripcion {
+    width: 100%; min-height: 90px; padding: 10px; border-radius: 10px; border: 1px solid #D1D5DB;
+    font: inherit; font-size: 14px; resize: vertical;
+  }
+  textarea#descripcion:focus { outline: none; border-color: #38BDF8; box-shadow: 0 0 0 2px #BAE6FD; }
+  .char-count { text-align: right; font-size: 12px; color: #9CA3AF; margin-top: 3px; }
+
+  .condicion-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .condicion-opt {
+    flex: 1 1 140px; border: 2px solid #E5E7EB; border-radius: 12px; padding: 12px 8px; text-align: center;
+    cursor: pointer; font-size: 12.5px; font-weight: 700; color: #4B5563; position: relative;
+  }
+  .condicion-opt .icon { font-size: 22px; display: block; margin-bottom: 4px; }
+  .condicion-opt input { position: absolute; opacity: 0; }
+  .condicion-opt.sel-operativa.active { border-color: #D97706; background: #FFFBEB; color: #B45309; }
+  .condicion-opt.sel-fuera.active { border-color: #DC2626; background: #FEF2F2; color: #B91C1C; }
+  .condicion-opt.sel-asistencia.active { border-color: #991B1B; background: #FEF2F2; color: #7F1D1D; }
+
+  .evidencia-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .evidencia-box {
+    border: 2px dashed #CBD5E1; border-radius: 12px; padding: 18px 8px; text-align: center; cursor: pointer;
+    color: var(--brand); font-size: 13px; font-weight: 700; position: relative;
+  }
+  .evidencia-box .icon { font-size: 26px; display: block; margin-bottom: 6px; }
+  .evidencia-box small { display: block; font-weight: 500; color: #6B7280; font-size: 11px; margin-top: 3px; }
+  .evidencia-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .evidencia-list { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12.5px; }
+  .evidencia-list li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 0; color: #374151; }
+  .evidencia-list button { border: none; background: none; color: #DC2626; font-size: 16px; cursor: pointer; padding: 0 4px; }
+
+  .footer-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #E2E8F0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px;
+  }
+  .btn-enviar, .btn-borrador {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; border: none;
+  }
+  .btn-enviar { background: linear-gradient(135deg, #43A047, var(--green)); color: #fff; box-shadow: 0 6px 16px rgba(46,125,50,.35); }
+  .btn-enviar:disabled { opacity: .6; }
+  .btn-borrador { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
+
+  .toast {
+    position: fixed; left: 14px; right: 14px; bottom: 100px; padding: 12px 16px; border-radius: 10px;
+    font-size: 14px; font-weight: 600; text-align: center; z-index: 50; box-shadow: 0 6px 18px rgba(0,0,0,.18);
+    transition: opacity .25s, transform .25s; opacity: 0; transform: translateY(8px); pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.ok { background: #DCFCE7; color: #166534; }
+  .toast.err { background: #FEE2E2; color: #991B1B; }
+
+  .install-banner {
+    background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 12.5px;
+    padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .install-banner button { margin-left: auto; border: none; background: none; color: #92400E; font-weight: 700; font-size: 16px; cursor: pointer; }
+
+  datalist { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <img src="icon-192.png" alt="">
+    <div class="titles">
+      <strong>Optima Dual Solutions</strong>
+      <span>Actualización de Estatus · Barrido diario</span>
+    </div>
+  </div>
+  <div class="header-sub">
+    🔧 Reporte de fallas
+    <small style="margin-left:auto; text-align:right;">App de operadores<br>Mantenimiento</small>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="install-banner" id="iosInstallBanner" hidden>
+    Para instalar esta app: toca <strong>Compartir</strong>&nbsp;⬆️ y luego <strong>"Agregar a pantalla de inicio"</strong>.
+    <button type="button" id="closeIosBanner" aria-label="Cerrar">×</button>
+  </div>
+
+  <div class="section">
+    <div class="section-head">📋 1. Datos generales</div>
+    <div class="section-body">
+      <div class="field"><label>Folio del reporte</label><input class="auto" value="Automático" disabled></div>
+      <div class="field"><label>Fecha y hora</label><input class="auto" id="fechaHora" disabled></div>
+      <div class="field"><label>Nombre del operador</label><input type="text" id="operador" placeholder="Ingresa tu nombre"></div>
+      <div class="field"><label>Placas <span class="req">*</span></label><input type="text" id="placas" placeholder="Ej. ABC-123-A" list="placasList" required></div>
+      <datalist id="placasList"></datalist>
+      <div class="field"><label>Económico de la unidad</label><input type="text" id="economico" placeholder="Ej. ECO-045"></div>
+      <div class="field"><label>Tipo de unidad</label><input class="auto" id="tipoUnidad" value="Automático" disabled></div>
+      <div class="field"><label>Sucursal</label><input class="auto" id="sucursal" value="Automático" disabled></div>
+      <div class="field"><label>Kilometraje actual</label><input type="number" id="kilometraje" placeholder="Cuando aplique" inputmode="numeric"></div>
+      <div class="field"><label>Ubicación GPS</label><input class="auto" id="ubicacion" value="Obteniendo…" disabled></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">⚠️ 2. Información de la falla</div>
+    <div class="section-body">
+      <div class="falla-label">Descripción de la falla</div>
+      <textarea id="descripcion" maxlength="500" placeholder="Describe detalladamente la falla que presenta la unidad…"></textarea>
+      <div class="char-count"><span id="charCount">0</span> / 500</div>
+
+      <div class="falla-label" style="margin-top:16px;">Condición actual de la unidad</div>
+      <div class="condicion-row" id="condicionRow">
+        <label class="condicion-opt sel-operativa active" data-val="Operativa con falla">
+          <input type="radio" name="condicion" value="Operativa con falla" checked>
+          <span class="icon">🚚</span>Operativa<br>con falla
+        </label>
+        <label class="condicion-opt sel-fuera" data-val="Fuera de operación">
+          <input type="radio" name="condicion" value="Fuera de operación">
+          <span class="icon">🚫</span>Fuera de<br>operación
+        </label>
+        <label class="condicion-opt sel-asistencia" data-val="Requiere asistencia vial">
+          <input type="radio" name="condicion" value="Requiere asistencia vial">
+          <span class="icon">🛻</span>Requiere<br>asistencia vial
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">📷 3. Evidencias</div>
+    <div class="section-body">
+      <div class="evidencia-grid">
+        <label class="evidencia-box">
+          <span class="icon">📷</span>Fotografías de la falla
+          <small>Toma una foto o súbela desde tu galería</small>
+          <input type="file" id="fotosInput" accept="image/*" capture="environment" multiple>
+        </label>
+        <label class="evidencia-box">
+          <span class="icon">🎥</span>Videos de la falla
+          <small>Graba un video o súbelo desde tu galería</small>
+          <input type="file" id="videosInput" accept="video/*" capture="environment" multiple>
+        </label>
+      </div>
+      <ul class="evidencia-list" id="fotosList"></ul>
+      <ul class="evidencia-list" id="videosList"></ul>
+    </div>
+  </div>
+</div>
+
+<div class="footer-bar">
+  <button type="button" class="btn-enviar" id="btnEnviar">➤ Enviar reporte</button>
+  <button type="button" class="btn-borrador" id="btnBorrador">💾 Guardar borrador</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

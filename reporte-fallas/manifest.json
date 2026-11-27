@@ -1,0 +1,14 @@
+{
+  "name": "Optima Dual Solutions - Reporte de Fallas",
+  "short_name": "Reporte Fallas",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEF3F7",
+  "theme_color": "#064367",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

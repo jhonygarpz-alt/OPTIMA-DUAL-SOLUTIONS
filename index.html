@@ -1061,8 +1061,8 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn-reset btn-small" id="btnFiltroFallasSucursal" type="button">Filtrar por sucursal (todas)</button>
           <div class="disp-toggle" id="fallasEstatusToggle">
-            <button type="button" class="disp-toggle-btn active" data-estatus="">Todos</button>
-            <button type="button" class="disp-toggle-btn" data-estatus="Nuevo">Nuevos</button>
+            <button type="button" class="disp-toggle-btn" data-estatus="">Todos</button>
+            <button type="button" class="disp-toggle-btn active" data-estatus="Nuevo">Nuevos</button>
             <button type="button" class="disp-toggle-btn" data-estatus="Atendido">Atendidos</button>
           </div>
         </div>
@@ -6532,7 +6532,11 @@
   var FALLAS_URL = SUPABASE_URL + "/rest/v1/fallas_reportes";
   var fallasReportes = [];
   var activeFallasSucursalFilter = [];
-  var activeFallasEstatusFilter = "";
+  // defaults to "Nuevo" (not "Todos") so handling a report — marking it
+  // atendido, or passing it to mantenimiento — naturally makes it drop out
+  // of the default view instead of lingering; "Todos"/"Atendidos" are
+  // still there for anyone who wants to see the full history.
+  var activeFallasEstatusFilter = "Nuevo";
 
   var FALLA_CONDICION_STYLE = {
     "Operativa con falla": { bg: "#FFFBEB", color: "#B45309", icon: "🚚" },

@@ -109,10 +109,13 @@
   .toast.err { background: #FEE2E2; color: #991B1B; }
 
   .install-banner {
-    background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 12.5px;
-    padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+    background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 12.5px; line-height: 1.5;
+    padding: 12px 14px; border-radius: 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;
   }
-  .install-banner button { margin-left: auto; border: none; background: none; color: #92400E; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .install-banner button {
+    align-self: flex-start; border: 1px solid #92400E; background: #fff; color: #92400E;
+    font-weight: 700; font-size: 12.5px; cursor: pointer; padding: 7px 12px; border-radius: 8px;
+  }
 
   datalist { display: none; }
 </style>
@@ -135,8 +138,11 @@
 
 <div class="wrap">
   <div class="install-banner" id="iosInstallBanner" hidden>
-    Para instalar esta app: toca <strong>Compartir</strong>&nbsp;⬆️ y luego <strong>"Agregar a pantalla de inicio"</strong>.
-    <button type="button" id="closeIosBanner" aria-label="Cerrar">×</button>
+    <div>
+      Para instalar esta app: toca <strong>Compartir</strong>&nbsp;⬆️ y luego <strong>"Agregar a pantalla de inicio"</strong>.
+      <br><strong>Importante:</strong> este aviso solo desaparece si abres la app desde el ícono que se agregó a tu pantalla de inicio — si sigues viendo esto desde Safari después de instalarla, cierra esta pestaña y abre el ícono nuevo en vez de este enlace.
+    </div>
+    <button type="button" id="closeIosBanner">Ya la instalé, no mostrar de nuevo</button>
   </div>
 
   <div class="section">

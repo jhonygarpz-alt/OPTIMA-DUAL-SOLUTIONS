@@ -68,10 +68,18 @@
   }
   .field input.auto { background: #F3F4F6; color: #6B7280; font-style: italic; }
   .field input:focus, .field select:focus { outline: none; border-color: #38BDF8; box-shadow: 0 0 0 2px #BAE6FD; }
+  /* a neon outline on every field the operator actually has to type into
+     (not the auto-filled/read-only ones), so it's obvious at a glance
+     what still needs filling in */
+  .field input:not(.auto) {
+    border: 2px solid #22C55E; box-shadow: 0 0 0 1px rgba(34,197,94,.15), 0 0 8px rgba(34,197,94,.35);
+  }
+  .field input:not(.auto):focus { border-color: #38BDF8; box-shadow: 0 0 0 2px #BAE6FD; }
 
   .falla-label { font-size: 13.5px; font-weight: 600; color: #374151; margin-bottom: 6px; }
   textarea#descripcion {
-    width: 100%; min-height: 90px; padding: 10px; border-radius: 10px; border: 1px solid #D1D5DB;
+    width: 100%; min-height: 90px; padding: 10px; border-radius: 10px; border: 2px solid #22C55E;
+    box-shadow: 0 0 0 1px rgba(34,197,94,.15), 0 0 8px rgba(34,197,94,.35);
     font: inherit; font-size: 14px; resize: vertical;
   }
   textarea#descripcion:focus { outline: none; border-color: #38BDF8; box-shadow: 0 0 0 2px #BAE6FD; }

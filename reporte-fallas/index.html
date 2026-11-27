@@ -20,6 +20,12 @@
     --green-dark: #276C2A;
   }
   * { box-sizing: border-box; }
+  /* the [hidden] attribute and an author rule setting display:flex/block
+     on the same element have equal CSS specificity, and author styles
+     win ties over the user-agent stylesheet — so without this, any
+     element here that's both hidden and has its own display:* rule
+     (the install banner included) never actually disappears. */
+  [hidden] { display: none !important; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #EEF3F7; color: #1F2937; }
   .header {
     background: linear-gradient(135deg, var(--brand), var(--brand-light));
